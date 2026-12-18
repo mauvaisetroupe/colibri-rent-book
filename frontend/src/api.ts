@@ -11,7 +11,14 @@ export type { Affectation, Categorie, Energie }
 export type Statut = 'draft' | 'validated' | 'replaced'
 export const STATUTS: Record<Statut, string> = { draft: 'Brouillon', validated: 'Validée', replaced: 'Remplacée' }
 
-export const CATEGORIES: Categorie[] = ['consumption', 'subscription', 'tax', 'service', 'penalty', 'other']
+export const CATEGORIES: Record<Categorie, string> = {
+  consumption: 'consommation',
+  subscription: 'abonnement',
+  tax: 'taxe',
+  service: 'service',
+  penalty: 'pénalité',
+  other: 'autre',
+}
 // ADR 0013: recoverable (allocated), borne by the owner (tax summary), about another property (left out)
 export const AFFECTATIONS: Record<Affectation, string> = {
   recoverable: 'récupérable',

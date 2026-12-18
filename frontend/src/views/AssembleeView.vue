@@ -18,6 +18,9 @@ const brouillon = computed(() => general_meeting.value?.status === 'draft')
 // Quorum and outcome recomputed as the draft is typed
 const partsPresentes = computed(() => (general_meeting.value?.attendances ?? [])
   .filter((p) => p.attendance !== 'absent').reduce((n, p) => n + p.shares, 0))
+// A represented partner gives his proxy to one present, offered first; anyone else can be typed
+const mandataires = computed(() => (general_meeting.value?.attendances ?? [])
+  .filter((p) => p.attendance === 'present').map((p) => p.name))
 const resultat = (r: Assemblee['resolutions'][number]) => {
   if (partsPresentes.value > 0 && r.votes_for === partsPresentes.value) {
     return { text: 'adoptée à l\'unanimité', ok: true }
@@ -168,10 +171,13 @@ async function joindre(event: Event) {
                 <option v-for="(name, code) in PRESENCES" :key="code" :value="code">{{ name }}</option>
               </select>
             </td>
-            <td><input v-if="p.attendance === 'represented'" v-model="p.represented_by" size="20"></td>
+            <td><input v-if="p.attendance === 'represented'" v-model="p.represented_by" list="proxies" size="20"></td>
           </tr>
         </tbody>
       </table>
+      <datalist id="proxies">
+        <option v-for="name in mandataires" :key="name" :value="name" />
+      </datalist>
       <p class="discret">Parts présentes ou représentées : {{ partsPresentes }} sur {{ general_meeting.total_shares }}.</p>
 
       <h2>Ordre du jour</h2>

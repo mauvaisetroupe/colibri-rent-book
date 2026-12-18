@@ -54,6 +54,13 @@ onMounted(() => fenetre.value?.showModal())
 
 const choisirPdf = (event: Event) => { b.value.pdf = (event.target as HTMLInputElement).files?.[0] ?? null }
 
+// The suppliers of the works already recorded, in all buildings, offered while typing (a new one is typed as well)
+const suppliers = ref<string[]>([])
+onMounted(async () => {
+  const works = await Promise.all(props.buildings.map((i) => api.works_invoice(i.id))).catch(() => [])
+  suppliers.value = [...new Set(works.flat().map((t) => t.supplier))].sort((x, y) => x.localeCompare(y, 'fr'))
+})
+
 // ---------------------------------------------------------------- payments (bank movements)
 
 const erreurLien = ref<string | null>(null)
@@ -126,7 +133,10 @@ const state = computed(() => {
         </label>
       </div>
       <div class="rangee">
-        <label>Fournisseur <input v-model="b.supplier" required size="20"></label>
+        <label>Fournisseur <input v-model="b.supplier" list="works-suppliers" required size="20"></label>
+        <datalist id="works-suppliers">
+          <option v-for="s in suppliers" :key="s" :value="s" />
+        </datalist>
         <label class="large">Description <input v-model="b.description" required></label>
       </div>
       <div class="rangee">

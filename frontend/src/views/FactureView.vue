@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { VGrid, type ColumnRegular } from '@revolist/vue3-datagrid'
+import { VGrid, VGridVueEditor, type ColumnRegular } from '@revolist/vue3-datagrid'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router'
 
 import {
-  api, ApiError, CATEGORIES, ENERGIES, STATUTS, type AnnexeFacture, type Checks, type Facture, type FactureDetail,
+  AFFECTATIONS, api, ApiError, CATEGORIES, ENERGIES, STATUTS, type AnnexeFacture, type Checks, type Facture, type FactureDetail,
   type FactureResumee, type FactureSaisie, type LiensFacture, type MouvementPourFacture, type ReglementFacture,
   type RegularisationTouchee, type ZoneSaisie,
 } from '../api'
 import EditeurZones from '../components/EditeurZones.vue'
+import GridSelect from '../components/GridSelect.vue'
 import type { Zone } from '../extraction/masquage'
 import { preparerAnnexe, zonesAutomatiques } from '../extraction/navigateur'
 import { dateFr, depuisGrille, euros, ligneVide, nombreApi, nombreFr, versGrille, type LigneGrille } from '../format'
@@ -41,8 +42,10 @@ const reglable = computed(() => invoice.value !== null && invoice.value.status !
 // Validated or replaced: never edited (ADR 0003, 0017)
 const figee = computed(() => invoice.value !== null && invoice.value.status !== 'draft')
 
+// Category and allocation chosen in a list of their French labels (format.ts turns them back into codes)
+const editeurs = { liste: VGridVueEditor(GridSelect) }
 const colonnes: ColumnRegular[] = [
-  { prop: 'category', name: 'Catégorie', size: 130 },
+  { prop: 'category', name: 'Catégorie', size: 130, editor: 'liste', options: Object.values(CATEGORIES) },
   { prop: 'label', name: 'Libellé', size: 280 },
   { prop: 'start', name: 'Début', size: 110 },
   { prop: 'end', name: 'Fin', size: 110 },
@@ -50,7 +53,7 @@ const colonnes: ColumnRegular[] = [
   { prop: 'amount_excl_tax', name: 'HT', size: 85 },
   { prop: 'vat_rate', name: 'TVA %', size: 65 },
   { prop: 'amount_incl_tax', name: 'TTC', size: 85 },
-  { prop: 'allocation', name: 'Affectation', size: 110 },
+  { prop: 'allocation', name: 'Affectation', size: 110, editor: 'liste', options: Object.values(AFFECTATIONS) },
   { prop: 'note', name: 'Note', size: 260 },
 ]
 
@@ -557,13 +560,14 @@ onBeforeUnmount(() => {
           <button type="button" :disabled="ligneActive === null" @click="supprimerLigne">
             Supprimer la ligne {{ ligneActive === null ? '' : ligneActive + 1 }}
           </button>
-          <span class="discret">Catégories : {{ CATEGORIES.join(', ') }} · dates jj/mm/aaaa · coller depuis Excel accepté</span>
+          <span class="discret">Dates jj/mm/aaaa · coller depuis Excel accepté</span>
         </div>
 
         <div class="grille">
           <VGrid
             :source="lines"
             :columns="colonnes"
+            :editors="editeurs"
             :readonly="figee"
             :range="true"
             :apply-on-close="true"

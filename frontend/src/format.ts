@@ -1,6 +1,6 @@
 import Big from 'big.js'
 
-import { AFFECTATIONS, type Affectation, type Ligne } from './api'
+import { AFFECTATIONS, CATEGORIES, type Affectation, type Categorie, type Ligne } from './api'
 
 // The one place where API values (ISO dates, decimal strings with a dot, VAT as a fraction) are turned into what
 // the user reads and types (dd/mm/yyyy, French decimal comma, VAT in %), and back. No float on the way: what cannot
@@ -78,24 +78,34 @@ export function euros(value: string | null | undefined) {
 export const exerciceCourt = (start: string, end: string) =>
   start.slice(0, 4) === end.slice(0, 4) ? start.slice(0, 4) : `${start.slice(0, 4)}-${end.slice(0, 4)}`
 
-// « Affectation » column (ADR 0013): the label, its first letter, or oui/non as in the former « Récup. » column; empty is
-// recoverable. Anything else is sent as typed and reported by the server checks.
+// « Affectation » column (ADR 0013): the French label shown in the grid, the code, the first letter, or oui/non as in
+// the former « Récup. » column; empty is recoverable. Anything else is sent as typed and reported by the server checks.
 const ALIAS: Record<string, Affectation> = {
-  '': 'recoverable', oui: 'recoverable', o: 'recoverable', r: 'recoverable', recoverable: 'recoverable',
-  non: 'owner', n: 'owner', p: 'owner', owner: 'owner',
-  h: 'outside_building', horsimmeuble: 'outside_building',
+  '': 'recoverable', oui: 'recoverable', o: 'recoverable', r: 'recoverable', recuperable: 'recoverable', recoverable: 'recoverable',
+  non: 'owner', n: 'owner', p: 'owner', proprietaire: 'owner', owner: 'owner',
+  h: 'outside_building', horsimmeuble: 'outside_building', outsidebuilding: 'outside_building',
 }
 
+// Lower case, no accent, no space, no _ or -: \u00ab Hors immeuble \u00bb, \u00ab hors_immeuble \u00bb and \u00ab horsimmeuble \u00bb are one key
+const cle = (text: string) => text.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s_-]/g, '')
+
 export function affectationApi(text: string): Affectation {
-  const key = text.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s_-]/g, '')
-  return ALIAS[key] ?? (text.trim() as Affectation)
+  return ALIAS[cle(text)] ?? (text.trim() as Affectation)
+}
+
+// \u00ab Cat\u00e9gorie \u00bb column: the French label shown in the grid (chosen in its list, or pasted) or the code
+const CATEGORIE_ALIAS = Object.fromEntries(Object.entries(CATEGORIES)
+  .flatMap(([code, label]) => [[cle(label), code], [cle(code), code]])) as Record<string, Categorie>
+
+export function categorieApi(text: string): Categorie {
+  return CATEGORIE_ALIAS[cle(text)] ?? (text.trim() as Categorie)
 }
 
 // A row of the editing grid: every cell holds the text the user sees and types
 export type LigneGrille = Record<keyof Ligne, string> & { _classe: string }
 
 export const versGrille = (l: Ligne): LigneGrille => ({
-  category: l.category,
+  category: CATEGORIES[l.category] ?? l.category,
   label: l.label,
   start: dateFr(l.start),
   end: dateFr(l.end),
@@ -110,7 +120,7 @@ export const versGrille = (l: Ligne): LigneGrille => ({
 
 export function depuisGrille(row: LigneGrille): Ligne {
   return {
-    category: String(row.category ?? '').trim().toLowerCase() as Ligne['category'],
+    category: categorieApi(String(row.category ?? '')),
     label: String(row.label ?? '').trim(),
     start: dateIso(String(row.start ?? '')),
     end: dateIso(String(row.end ?? '')),

@@ -73,7 +73,7 @@ export function checkInvoice(invoice: { total_incl_tax: string | null, lines: In
 
   invoice.lines.forEach((line, i) => {
     if (!CATEGORIES.includes(line.category)) {
-      add('error', 'invalid_category', `Catégorie inconnue : choisir parmi ${CATEGORIES.join(', ')}`, i, true)
+      add('error', 'invalid_category', 'Catégorie inconnue : consommation, abonnement, taxe, service, pénalité ou autre', i, true)
     }
     if (!AFFECTATIONS.includes(line.allocation)) {
       add('error', 'invalid_allocation', 'Affectation inconnue : récupérable, propriétaire ou hors immeuble', i, true)
